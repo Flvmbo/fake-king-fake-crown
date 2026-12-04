@@ -25,6 +25,7 @@ import type {
   Session,
 } from '@fkfc/engine';
 import { botMoves } from './bots';
+import { BANTER_GAP_MS, banterFor } from './bots/banter';
 import { cleanFlick, diceOf, randomFlick, view as diceView } from './dice';
 import type { Rolling } from './dice';
 import { noStore } from './storage';
@@ -117,6 +118,8 @@ export class Room {
   botTurnSeen = '';
   /** Offers each bot has made, by round:playerId, so cunning bots don't pester. */
   botOffers = new Map<string, number>();
+  /** When each bot last said something in chat. */
+  banterAt = new Map<PlayerId, number>();
   /** Which bot thinks first on the next tick, so no bot hogs the table. */
   botCursor = 0;
   diceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -296,6 +299,7 @@ export class Room {
   }
 
   record(events: GameEvent[]): void {
+    this.manager.botBanter(this, events);
     this.history.push(...events);
     const max = this.manager.historySize;
     if (this.history.length > max) this.history.splice(0, this.history.length - max);
@@ -878,6 +882,33 @@ export class RoomManager {
     }
   }
 
+  /** Now and then a bot has something to say about what just happened to it. */
+  botBanter(room: Room, events: readonly GameEvent[]): void {
+    if (!room.state) return;
+    const now = Date.now();
+    const lines = banterFor(events, (id) => {
+      const seat = room.seat(id);
+      return !!seat?.bot && !seat.open && now - (room.banterAt.get(id) ?? 0) >= BANTER_GAP_MS;
+    });
+    for (const [id, text] of lines) {
+      room.banterAt.set(id, now);
+      this.postChat(room, {
+        id: room.nextChatId++,
+        at: now,
+        from: id,
+        name: room.seat(id)!.name,
+        text,
+      });
+    }
+  }
+
+  private postChat(room: Room, msg: ChatMessage): void {
+    room.chat.push(msg);
+    if (room.chat.length > CHAT_KEEP) room.chat.splice(0, room.chat.length - CHAT_KEEP);
+    this.persist(room);
+    this.transport.chat(room.allSockets(), { messages: [msg], replace: false });
+  }
+
   // -------------------------------------------------------------------------------------
   // After the game
 
@@ -925,9 +956,6 @@ export class RoomManager {
     };
     times.push(now);
     this.chatTimes.set(socketId, times);
-    room.chat.push(msg);
-    if (room.chat.length > CHAT_KEEP) room.chat.splice(0, room.chat.length - CHAT_KEEP);
-    this.persist(room);
-    this.transport.chat(room.allSockets(), { messages: [msg], replace: false });
+    this.postChat(room, msg);
   }
 }

@@ -135,7 +135,7 @@ describe('bots', () => {
     expect(h.update!.view.winner).toBeTruthy();
   }, 30_000);
 
-  it('play cunningly when the host asks', async () => {
+  it('play cunningly when the host asks, and chat now and then', async () => {
     const h = await host();
     expect(await h.call('room:settings', { botSkill: 'genius' })).toMatchObject({ ok: false });
     await h.must('room:settings', { botSkill: 'cunning' });
@@ -150,6 +150,9 @@ describe('bots', () => {
       await new Promise((r) => setTimeout(r, 5));
     }
     expect(h.update!.view.winner).toBeTruthy();
+    // Anything the bots said came from their seats.
+    const bots = new Set(h.info!.seats.filter((x) => x.bot).map((x) => x.playerId));
+    for (const m of h.chat) expect(bots.has(m.from!)).toBe(true);
   }, 60_000);
 
   it('stand in for a player who dropped out, until they come back', async () => {

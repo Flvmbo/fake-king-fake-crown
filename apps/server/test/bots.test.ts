@@ -3,6 +3,7 @@
 import { createGame } from '@fkfc/engine';
 import type { BotSkill, GameState } from '@fkfc/engine';
 import { describe, expect, it } from 'vitest';
+import { banterFor } from '../src/bots/banter';
 import { cunningMoves } from '../src/bots/cunning';
 import { determinize } from '../src/bots/sandbox';
 import { playGame } from './arena';
@@ -84,4 +85,27 @@ describe('cunning bots', () => {
     // A fair share would be 10 of 40.
     expect(wins).toBeGreaterThanOrEqual(16);
   }, 60_000);
+});
+
+describe('banter', () => {
+  it('has bots speak up when crowned, deposed or turned down', () => {
+    const offer = {
+      id: 1,
+      from: 'b1',
+      to: 'p1',
+      give: { gold: 100, card: null, discard: null },
+      ask: { gold: 0, card: true, discard: false },
+    };
+    const said = banterFor(
+      [
+        { type: 'kingChanged', newKing: 'b1', oldKing: 'b2' },
+        { type: 'tradeEnded', offer, reason: 'declined' },
+        { type: 'kingChanged', newKing: 'p1', oldKing: 'p2' },
+      ],
+      (id) => id.startsWith('b'),
+    );
+    // One line per bot, never for people.
+    expect(said.map(([id]) => id)).toEqual(['b1', 'b2']);
+    for (const [, line] of said) expect(line.length).toBeGreaterThan(3);
+  });
 });
