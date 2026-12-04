@@ -1,0 +1,22 @@
+{
+  "name": "@fkfc/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --disable-warning=ExperimentalWarning src/index.ts",
+    "start": "node --disable-warning=ExperimentalWarning --import tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "socket.io-client": "^4.8.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fkfc/engine": "workspace:*",
+    "socket.io": "^4.8.4",
+    "tsx": "^4.23.15"
+  }
+}
