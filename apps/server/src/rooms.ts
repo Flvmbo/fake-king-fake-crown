@@ -3,6 +3,7 @@
 
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
+  BOT_SKILLS,
   MAX_PLAYERS,
   MIN_PLAYERS,
   STATE_VERSION,
@@ -23,7 +24,8 @@ import type {
   RoomSettings,
   Session,
 } from '@fkfc/engine';
-import { botAction, botTurnCandidates } from './bots';
+import { botMoves } from './bots';
+import { BANTER_GAP_MS, banterFor } from './bots/banter';
 import { cleanFlick, diceOf, randomFlick, view as diceView } from './dice';
 import type { Rolling } from './dice';
 import { noStore } from './storage';
@@ -73,6 +75,7 @@ const DEFAULT_SETTINGS: RoomSettings = {
   promptSeconds: 30,
   turnSeconds: 0,
   rollDice: true,
+  botSkill: 'easy',
 };
 type NumberSetting = 'negotiationSeconds' | 'promptSeconds' | 'turnSeconds';
 const LIMITS: Record<NumberSetting, [number, number]> = {
@@ -113,6 +116,12 @@ export class Room {
   nextDieId = 1;
   /** The bot turn (round:turn) already announced with a longer first pause. */
   botTurnSeen = '';
+  /** Offers each bot has made, by round:playerId, so cunning bots don't pester. */
+  botOffers = new Map<string, number>();
+  /** When each bot last said something in chat. */
+  banterAt = new Map<PlayerId, number>();
+  /** Which bot thinks first on the next tick, so no bot hogs the table. */
+  botCursor = 0;
   diceTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -290,6 +299,7 @@ export class Room {
   }
 
   record(events: GameEvent[]): void {
+    this.manager.botBanter(this, events);
     this.history.push(...events);
     const max = this.manager.historySize;
     if (this.history.length > max) this.history.splice(0, this.history.length - max);
@@ -685,6 +695,12 @@ export class RoomManager {
       if (typeof dice !== 'boolean') throw new RoomError('rollDice must be true or false');
       room.settings.rollDice = dice;
     }
+    const skill = (patch as Record<string, unknown>).botSkill;
+    if (skill !== undefined) {
+      if (!(BOT_SKILLS as readonly unknown[]).includes(skill))
+        throw new RoomError(`botSkill must be one of: ${BOT_SKILLS.join(', ')}`);
+      room.settings.botSkill = skill as RoomSettings['botSkill'];
+    }
     for (const key of Object.keys(LIMITS) as NumberSetting[]) {
       const v = (patch as Record<string, unknown>)[key];
       if (v === undefined) continue;
@@ -713,6 +729,7 @@ export class RoomManager {
     room.gameNo++;
     room.state = state;
     room.history = [];
+    room.botOffers.clear();
     room.record(events);
     this.scheduleBots(room);
     try {
@@ -843,16 +860,53 @@ export class RoomManager {
       }
       return;
     }
-    for (const seat of room.seats) {
-      if (!seat.bot || seat.open) continue;
-      const action = botAction(state, seat.playerId);
-      if (action && room.dispatch(action) === null) return;
-      if (state.phase === 'playing' && state.activePlayer === seat.playerId && !state.pending) {
-        for (const a of botTurnCandidates(state, seat.playerId)) {
-          if (room.dispatch(a) === null) return;
-        }
+    const seats = room.seats.filter((s) => s.bot && !s.open);
+    const first = room.botCursor++ % Math.max(1, seats.length);
+    const t0 = performance.now();
+    for (let k = 0; k < seats.length; k++) {
+      // Cunning bots think for a while; past this, the rest wait for the next tick.
+      if (k > 0 && performance.now() - t0 > 150) {
+        this.scheduleBots(room);
+        return;
+      }
+      const seat = seats[(first + k) % seats.length]!;
+      const key = `${state.round}:${seat.playerId}`;
+      const moves = botMoves(room.settings.botSkill, state, seat.playerId, {
+        offersMade: room.botOffers.get(key) ?? 0,
+      });
+      for (const a of moves) {
+        if (room.dispatch(a) !== null) continue;
+        if (a.type === 'offerTrade') room.botOffers.set(key, (room.botOffers.get(key) ?? 0) + 1);
+        return;
       }
     }
+  }
+
+  /** Now and then a bot has something to say about what just happened to it. */
+  botBanter(room: Room, events: readonly GameEvent[]): void {
+    if (!room.state) return;
+    const now = Date.now();
+    const lines = banterFor(events, (id) => {
+      const seat = room.seat(id);
+      return !!seat?.bot && !seat.open && now - (room.banterAt.get(id) ?? 0) >= BANTER_GAP_MS;
+    });
+    for (const [id, text] of lines) {
+      room.banterAt.set(id, now);
+      this.postChat(room, {
+        id: room.nextChatId++,
+        at: now,
+        from: id,
+        name: room.seat(id)!.name,
+        text,
+      });
+    }
+  }
+
+  private postChat(room: Room, msg: ChatMessage): void {
+    room.chat.push(msg);
+    if (room.chat.length > CHAT_KEEP) room.chat.splice(0, room.chat.length - CHAT_KEEP);
+    this.persist(room);
+    this.transport.chat(room.allSockets(), { messages: [msg], replace: false });
   }
 
   // -------------------------------------------------------------------------------------
@@ -902,9 +956,6 @@ export class RoomManager {
     };
     times.push(now);
     this.chatTimes.set(socketId, times);
-    room.chat.push(msg);
-    if (room.chat.length > CHAT_KEEP) room.chat.splice(0, room.chat.length - CHAT_KEEP);
-    this.persist(room);
-    this.transport.chat(room.allSockets(), { messages: [msg], replace: false });
+    this.postChat(room, msg);
   }
 }
