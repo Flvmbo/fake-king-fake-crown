@@ -10,6 +10,7 @@ import {
   createGame,
   eventsFor,
   viewFor,
+  waveEnd,
 } from '@fkfc/engine';
 import type {
   Action,
@@ -23,7 +24,7 @@ import type {
   Session,
 } from '@fkfc/engine';
 import { botAction, botTurnCandidates } from './bots';
-import { cleanFlick, diceOf, randomFlick, view as diceView, waveEnd } from './dice';
+import { cleanFlick, diceOf, randomFlick, view as diceView } from './dice';
 import type { Rolling } from './dice';
 import { noStore } from './storage';
 import type { RoomRecord, Store } from './storage';

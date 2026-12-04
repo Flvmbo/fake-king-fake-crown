@@ -3,9 +3,9 @@
 // was just before the first roll, each roller flicks their die, and the number is shown as
 // it lands. When the last die has landed, the rest of the action's update goes out.
 //
-// Dice come in waves: a wave is the longest run of dice with no player twice. A re-roll
-// (a tie) needs the earlier dice to have landed first, so it only appears in a later wave,
-// and nobody learns of a tie before the dice that caused it are seen.
+// Dice come in waves: a wave is the longest run of dice with no player twice and one reason
+// for rolling. A re-roll (a tie) needs the earlier dice to have landed first, so it only
+// appears in a later wave, and nobody learns of a tie before the dice that caused it are seen.
 
 import { TRAY_H, TRAY_W } from '@fkfc/engine';
 import type { DiceView, Flick, GameEvent, GameState, PlayerId } from '@fkfc/engine';
@@ -44,14 +44,6 @@ export function diceOf(events: GameEvent[], firstId: number): Die[] {
     });
   }
   return out;
-}
-
-/** End (exclusive) of the wave starting at `from`. */
-export function waveEnd(dice: Die[], from: number): number {
-  const seen = new Set<PlayerId>();
-  let i = from;
-  while (i < dice.length && !seen.has(dice[i]!.playerId)) seen.add(dice[i++]!.playerId);
-  return i;
 }
 
 export function view(r: Rolling): DiceView {

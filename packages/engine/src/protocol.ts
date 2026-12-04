@@ -81,6 +81,23 @@ export interface Flick {
 export const TRAY_W = 400;
 export const TRAY_H = 260;
 
+/**
+ * End (exclusive) of the wave of dice starting at `from`: the longest run with no player
+ * twice and one reason for rolling. A re-roll needs the dice before it to have landed, and
+ * a new reason (a roll-off for the crown after Mad King, say) gets a tray of its own.
+ */
+export function waveEnd(
+  dice: readonly { playerId: string; reason: string }[],
+  from: number,
+): number {
+  const seen = new Set<string>();
+  const reason = dice[from]?.reason;
+  let i = from;
+  while (i < dice.length && !seen.has(dice[i]!.playerId) && dice[i]!.reason === reason)
+    seen.add(dice[i++]!.playerId);
+  return i;
+}
+
 export interface DieView {
   id: number;
   playerId: PlayerId;
