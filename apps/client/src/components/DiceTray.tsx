@@ -17,9 +17,9 @@ import { actions, useGame } from '../store';
 const REASONS: Record<string, { title: string; goal: string }> = {
   'Mad King': { title: 'Mad King', goal: 'Everyone rolls. A 1 costs 300 (the King 500).' },
   'Black Plague': { title: 'Black Plague', goal: 'A 1 costs both nobles in the pair 200.' },
-  'Black Plague (lone partner)': {
+  'Black Plague (with the King)': {
     title: 'Black Plague',
-    goal: 'The lone noble rolls for their partner too. A 1 costs them 200.',
+    goal: 'The King rolls with the lone noble. A 1 on either die costs the noble 200.',
   },
   'Meat for Meat': { title: 'Meat for Meat', goal: 'Roll higher to collect 200.' },
   'We Ride Together': {
@@ -46,7 +46,7 @@ const REASONS: Record<string, { title: string; goal: string }> = {
   Indebted: { title: 'Indebted', goal: '3 or more and the debt stands.' },
   'simultaneous King': {
     title: 'Two Kings at once',
-    goal: 'More than one noble passed the King. The lowest roll loses 100.',
+    goal: 'Nobles tied for the most gold passed the King. The lowest roll loses 100.',
   },
 };
 

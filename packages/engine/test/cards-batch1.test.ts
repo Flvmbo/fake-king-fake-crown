@@ -80,14 +80,14 @@ describe('batch 1: gold cards', () => {
     });
   });
 
-  it('Black Plague: a lone noble rolls two dice and only they can lose', () => {
+  it('Black Plague: the King rolls with a lone noble, and only the noble can lose', () => {
+    // p1 and p2 pair up; p3 rolls 2 and the King rolls 1.
     const s = atKingTurn({ hands: { p0: ['k-black-plague'] }, dice: [2, 3, 2, 1] }, 4);
-    expect(gold(played(s, 'p0', 'k-black-plague'))).toEqual({
-      p0: 1000,
-      p1: 600,
-      p2: 600,
-      p3: 400,
-    });
+    const r = play(s, 'p0', 'k-black-plague');
+    if (!r.ok) throw new Error(r.error);
+    expect(gold(r.state)).toEqual({ p0: 1000, p1: 600, p2: 600, p3: 400 });
+    const rollers = r.events.flatMap((e) => (e.type === 'diceRolled' ? [e.playerId] : []));
+    expect(rollers).toEqual(['p1', 'p2', 'p3', 'p0']);
   });
 
   it('Meat for Meat: roll higher and take 200', () => {
