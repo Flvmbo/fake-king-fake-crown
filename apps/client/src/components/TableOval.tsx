@@ -1,9 +1,10 @@
 import type { GameView, PlayerView } from '@fkfc/engine';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { cardImage, cardName } from '../lib/text';
-import { actions, useGame } from '../store';
+import { cardName } from '../lib/text';
+import { useGame } from '../store';
 import { Eye } from './GoldTrack';
+import { Piles } from './Piles';
 
 /**
  * Seats around an oval in turn order, the King's seat at the top. The King's seat never
@@ -19,7 +20,7 @@ export function TableOval({ game, onSeat }: { game: GameView; onSeat?: (id: stri
   return (
     <div className="table" role="list" aria-label="Players around the table">
       <div className="table-felt" aria-hidden="true" />
-      <LastPlayed />
+      <Piles game={game} />
       {game.players.map((p) => {
         const angle = (-90 + ((p.seat - kingSeat + n) % n) * (360 / n)) * (Math.PI / 180);
         // Radii come from CSS (--rx, --ry) so narrow screens can pull seats inward.
@@ -81,23 +82,6 @@ function useTween(value: number, ms = 600): number {
   return shown;
 }
 
-/** The last card played face up, in the middle of the table. */
-function LastPlayed() {
-  const last = useGame((s) => [...s.log].reverse().find((l) => l.event.type === 'cardPlayed'));
-  if (!last || last.event.type !== 'cardPlayed') return null;
-  const card = last.event.card;
-  return (
-    <button
-      key={last.id}
-      className="table-last"
-      onClick={() => actions.peek(card)}
-      aria-label={`Last card played: ${cardName(card)}. Show it`}
-    >
-      <img src={cardImage(card)} alt="" />
-    </button>
-  );
-}
-
 function Seat(props: {
   player: PlayerView;
   game: GameView;
@@ -132,7 +116,7 @@ function Seat(props: {
   const label = `${p.name}${you ? ' (you)' : ''}, ${p.role === 'king' ? 'the King' : 'noble'}, ${p.gold} gold, ${p.handCount} cards${p.faceDown.length ? `, ${p.faceDown.length} face down` : ''}${active ? ', taking their turn' : ''}${away ? ', disconnected' : ''}${bot ? ', played by a bot' : ''}`;
 
   return (
-    <div className="seat-wrap" style={style} role="listitem">
+    <div className="seat-wrap" style={style} role="listitem" data-seat={p.id}>
       <button className={cls} onClick={onClick} aria-label={label} disabled={!onClick}>
         {p.role === 'king' && <Crown />}
         {active && (

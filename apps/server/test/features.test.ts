@@ -135,6 +135,26 @@ describe('bots', () => {
     expect(h.update!.view.winner).toBeTruthy();
   }, 30_000);
 
+  it('play cunningly when the host asks, and chat now and then', async () => {
+    const h = await host();
+    expect(await h.call('room:settings', { botSkill: 'genius' })).toMatchObject({ ok: false });
+    await h.must('room:settings', { botSkill: 'cunning' });
+    await until(() => h.info?.settings.botSkill === 'cunning');
+    for (let i = 0; i < 3; i++) await h.must('room:addBot');
+    await h.must('room:start');
+    await until(() => !!h.update);
+    const end = Date.now() + 40_000;
+    while (h.update!.view.phase !== 'ended') {
+      if (Date.now() > end) throw new Error(`Stuck in round ${h.update!.view.round}`);
+      await hostStep(h);
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    expect(h.update!.view.winner).toBeTruthy();
+    // Anything the bots said came from their seats.
+    const bots = new Set(h.info!.seats.filter((x) => x.bot).map((x) => x.playerId));
+    for (const m of h.chat) expect(bots.has(m.from!)).toBe(true);
+  }, 60_000);
+
   it('stand in for a player who dropped out, until they come back', async () => {
     const h = await host();
     const code = h.session!.code;
@@ -293,6 +313,7 @@ describe('turn timer', () => {
         promptSeconds: 30,
         turnSeconds: 20,
         rollDice: false,
+        botSkill: 'easy' as const,
       };
       timers.update(state, settings);
       expect(timers.deadlines().turnEndsAt).toBe(Date.now() + 20_000);
