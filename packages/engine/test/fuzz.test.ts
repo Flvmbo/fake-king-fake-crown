@@ -77,6 +77,5 @@ describe('random games with every card', () => {
     expect(seen.size).toBeGreaterThan(20);
     // And to make plenty of deals.
     expect(totalTrades).toBeGreaterThan(100);
-    // Hundreds of whole games: a few seconds here, longer on a shared CI runner.
-  }, 60_000);
+  });
 });

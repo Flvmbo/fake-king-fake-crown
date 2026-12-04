@@ -11,14 +11,8 @@ apps/server/data/
 *.db-shm
 *.db-wal
 
-# The original print-and-play PDFs, and the tools that cut the card and site images from them
-# (the images are in assets/; these stay local)
+# The original print-and-play PDFs (the card images cut from them are in assets/cards)
 assets/source/
-scripts/extract_cards.py
-scripts/card_text.py
-scripts/card_text_overrides.json
-scripts/dump-cards.ts
-scripts/make_site_images.py
 
 # Deployment: each deployment keeps its own. GitHub Actions writes it from repository
 # variables; see README.md.
