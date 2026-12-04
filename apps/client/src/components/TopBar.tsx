@@ -20,7 +20,10 @@ export function TopBar({ game }: { game: GameView }) {
     status = 'Negotiation';
     detail = left !== null ? clock(left) : null;
   } else if (mine) {
-    status = 'Your turn';
+    status =
+      game.players.find((p) => p.id === game.me)?.role === 'king'
+        ? 'Your move, Your Majesty'
+        : 'Your turn';
     detail = turnLeft !== null ? clock(turnLeft) : `${game.playsRemaining} to play`;
   } else {
     status = `${n(game.activePlayer)}’s turn`;

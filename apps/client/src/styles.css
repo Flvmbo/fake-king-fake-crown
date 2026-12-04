@@ -193,14 +193,28 @@ a {
 }
 
 .home-title p {
-  margin-top: 16px;
-  max-width: 34ch;
-  font-size: 17px;
+  margin-top: 18px;
+  max-width: 30ch;
+  font-weight: 800;
+  font-size: clamp(19px, 4.6vw, 24px);
+  line-height: 1.2;
+}
+
+.home-title .home-small {
+  margin-top: 8px;
+  font-weight: 500;
+  font-size: 15px;
 }
 
 .home-forms {
   display: grid;
   gap: 20px;
+}
+
+/* The one thing most visitors came to do. */
+.home-start {
+  padding: 22px 20px;
+  font-size: 24px;
 }
 
 .home-choice {
@@ -213,18 +227,7 @@ a {
 
 .home-choice h2 {
   font-weight: 900;
-  font-size: 22px;
-}
-
-@media (min-width: 640px) {
-  .home-forms {
-    grid-template-columns: 1fr 1fr;
-  }
-  .home-forms > .field,
-  .home-forms > .btn-quiet,
-  .home-forms > .hint {
-    grid-column: 1 / -1;
-  }
+  font-size: 20px;
 }
 
 .credits {
@@ -1462,6 +1465,24 @@ a {
 
 .log .log-social {
   font-style: italic;
+}
+
+/* The herald's gossip at the end of a game. */
+.gossip {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+
+/* The herald's aside: its own quieter line under the plain record. */
+.log-quip {
+  display: block;
+  color: var(--mute);
+  font-weight: 500;
+  font-size: 14px;
 }
 
 /* ---------- Sheets (modal dialogs) ---------- */

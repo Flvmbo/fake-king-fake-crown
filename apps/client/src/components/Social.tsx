@@ -25,10 +25,10 @@ export function Chat() {
   }
 
   return (
-    <section className="chat" aria-label="Table talk">
-      <h2>Table talk</h2>
+    <section className="chat" aria-label="Whispers">
+      <h2>Whispers</h2>
       <ol className="chat-list">
-        {messages.length === 0 && <li className="hint">Nothing said yet.</li>}
+        {messages.length === 0 && <li className="hint">Silence. Suspicious.</li>}
         {messages.map((m) => (
           <li key={m.id} className={m.from === me && me ? 'is-mine' : undefined}>
             <strong>
@@ -49,7 +49,7 @@ export function Chat() {
           value={text}
           maxLength={200}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Say something to the table"
+          placeholder="Whisper to the whole table"
           autoComplete="off"
         />
         <button className="btn" disabled={!text.trim()}>

@@ -117,7 +117,9 @@ export function GameOver({ game }: { game: GameView }) {
     <Sheet title="The game is over">
       <div className="gameover">
         <p className="gameover-crown">
-          {game.winner === game.me ? 'You wear' : `${n(game.winner)} wears`} the crown
+          {game.winner === game.me
+            ? 'Long live you, Your Majesty.'
+            : `Long live King ${n(game.winner)}.`}
         </p>
         <ol>
           {ranked.map((p) => (

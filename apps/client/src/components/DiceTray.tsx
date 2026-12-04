@@ -12,6 +12,7 @@ import type { Throw } from '../lib/dice';
 import { useNames } from '../lib/hooks';
 import { play } from '../lib/sound';
 import { actions, useGame } from '../store';
+import { diceRemark } from '../lib/voice';
 
 /** What each roll is for, in a line. Keyed by the engine's roll reason. */
 const REASONS: Record<string, { title: string; goal: string }> = {
@@ -194,7 +195,10 @@ export function DiceTray() {
           play('land');
           setLanded((l) => ({ ...l, [id]: true }));
           const die = shown.dice.find((d) => d.id === id);
-          if (die) setSaid(`${die.playerId === me ? 'You' : n(die.playerId)} rolled ${value}.`);
+          if (die)
+            setSaid(
+              `${die.playerId === me ? 'You' : n(die.playerId)} rolled ${value}. ${diceRemark(value, id) ?? ''}`,
+            );
         }
       }
       if (clacked) play('clack');
@@ -326,6 +330,13 @@ export function DiceTray() {
       : known;
   const waitingOn = unthrown.filter((d) => d.playerId !== me);
   const secs = live ? Math.max(0, Math.ceil((live.endsAt - now) / 1000)) : 0;
+  // The herald's word on the latest die to land on a 1 or a 6.
+  const remark =
+    wave
+      .filter((d) => landed[d.id])
+      .map((d) => diceRemark(values.current.get(d.id) ?? 0, d.id))
+      .filter(Boolean)
+      .at(-1) ?? ' ';
 
   return (
     <div className="dice-layer">
@@ -407,7 +418,7 @@ export function DiceTray() {
             ? `Drag your die and let go to throw it. Or tap it${motion === 'on' ? ', or shake your phone' : ''}.`
             : waitingOn.length > 0
               ? `Waiting for ${waitingOn.map((d) => n(d.playerId)).join(', ')}…`
-              : ' '}
+              : remark}
           {live && mine && ` If you don’t, it’s thrown for you in ${secs}s.`}
         </p>
         {mine && motion === 'ask' && (

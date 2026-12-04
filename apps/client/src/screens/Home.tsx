@@ -30,7 +30,8 @@ export function Home() {
           <br />
           fake crown
         </h1>
-        <p>Gold, betrayal and very loyal subjects. Four to eight players, one phone each.</p>
+        <p>Everyone wants the crown. Nobody deserves it.</p>
+        <p className="home-small">Four to eight players, one phone each.</p>
       </header>
 
       <div className="home-forms">
@@ -41,22 +42,20 @@ export function Home() {
             onChange={(e) => setName(e.target.value)}
             maxLength={20}
             autoComplete="nickname"
-            placeholder="What the table calls you"
+            placeholder="What the court calls you"
           />
         </label>
 
-        <form className="home-choice" onSubmit={(e) => go(e, 'create')}>
-          <h2>Host a game</h2>
-          <p>You get a room code to share with the table.</p>
-          <button className="btn" disabled={busy || offline || !name.trim()}>
-            Create room
+        <form onSubmit={(e) => go(e, 'create')}>
+          <button className="btn home-start" disabled={busy || offline || !name.trim()}>
+            Start a game
           </button>
         </form>
 
         <form className="home-choice" onSubmit={(e) => go(e, 'join')}>
-          <h2>Join a game</h2>
+          <h2>Got a room code?</h2>
           <label className="field">
-            <span>Room code</span>
+            <span className="sr-only">Room code</span>
             <input
               className="code-input"
               value={code}
@@ -67,7 +66,7 @@ export function Home() {
             />
           </label>
           <button className="btn" disabled={busy || offline || !name.trim() || code.length !== 5}>
-            Join room
+            Join the game
           </button>
           <button
             type="button"

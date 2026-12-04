@@ -39,12 +39,10 @@ export function Know({ game }: { game: GameView }) {
   const empty = mine.length + moved.length + hands.length + seenFaceDown.length === 0;
 
   return (
-    <section className="know" aria-label="What you know">
-      <h2>What you know</h2>
+    <section className="know" aria-label="Your secrets">
+      <h2>Your secrets</h2>
       {empty && (
-        <p className="hint">
-          Your face-down cards, hands you look at and cards you trade show up here.
-        </p>
+        <p className="hint">None yet. Face-down cards, peeked hands and traded cards land here.</p>
       )}
       {mine.length > 0 && (
         <div>
