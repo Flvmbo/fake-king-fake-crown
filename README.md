@@ -109,25 +109,19 @@ fly tokens create deploy --app my-app                               # for FLY_AP
 
 Then add these in **Settings → Environments → `production`** (create it, and limit its
 deployment branches to `main`), or repository-wide in **Settings → Secrets and variables →
-Actions**. The Spaceship keys must be repository secrets: the domain workflow doesn't use the
-environment.
+Actions**.
 
-| Name                                        | Kind     | Value                                                     |
-| ------------------------------------------- | -------- | --------------------------------------------------------- |
-| `FLY_API_TOKEN`                             | secret   | The deploy token                                          |
-| `FLY_APP`                                   | variable | The app name. Without it, pushes only run the checks      |
-| `SITE_URL`                                  | variable | The public address, e.g. `https://example.com`            |
-| `CANONICAL_HOST`                            | variable | Optional: other hosts (`www.`, `*.fly.dev`) redirect here |
-| `FLY_REGION`, `FLY_VOLUME`                  | variable | Optional: default `lhr` and `<app>_data`                  |
-| `SPACESHIP_API_KEY`, `SPACESHIP_API_SECRET` | secret   | Only for the domain workflow below                        |
+| Name                       | Kind     | Value                                                     |
+| -------------------------- | -------- | --------------------------------------------------------- |
+| `FLY_API_TOKEN`            | secret   | The deploy token                                          |
+| `FLY_APP`                  | variable | The app name. Without it, pushes only run the checks      |
+| `SITE_URL`                 | variable | The public address, e.g. `https://example.com`            |
+| `CANONICAL_HOST`           | variable | Optional: other hosts (`www.`, `*.fly.dev`) redirect here |
+| `FLY_REGION`, `FLY_VOLUME` | variable | Optional: default `lhr` and `<app>_data`                  |
 
 To deploy by hand instead: `FLY_APP=my-app SITE_URL=https://example.com scripts/fly-config.sh > fly.toml`, then `fly deploy`.
 
-**The domain.** With DNS at Spaceship, the **Connect domain** workflow (run it from the
-Actions tab, first without "apply" to see the plan) points the domain at the app and asks Fly
-for certificates. It needs a Spaceship API key with `dnsrecords:read` and `dnsrecords:write`.
-Locally, the same script: copy `.env.example` to `.env`, fill it in, and run
-`node --env-file=.env scripts/connect-domain.mjs --app my-app --domain example.com [--apply]`.
+For a custom domain, point its DNS at the app and run `fly certs add example.com --app my-app`.
 
 **Render**: create a Web Service from the repo, choose the Docker runtime, set the health
 check path to `/health`, and attach a persistent disk at `/data`. Use a paid instance: free

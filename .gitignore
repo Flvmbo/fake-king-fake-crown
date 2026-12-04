@@ -18,10 +18,9 @@ assets/source/
 # variables; see README.md.
 fly.toml
 
-# Secrets: copy .env.example to .env
+# Secrets
 .env
 .env.*
-!.env.example
 
 # Private notes
 docs/
