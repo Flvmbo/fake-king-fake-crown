@@ -34,16 +34,13 @@ export interface RoomInfo {
   spectators: number;
 }
 
-export const REACTIONS = ['👑', '😂', '😱', '🔥', '👏', '🐍'] as const;
-
 export interface ChatMessage {
   id: number;
   at: number;
   /** The sender's seat, or null for a spectator. */
   from: PlayerId | null;
   name: string;
-  text?: string;
-  reaction?: string;
+  text: string;
 }
 
 /** What a client keeps (e.g. in localStorage) to get back into its seat after a reconnect. */
@@ -149,7 +146,7 @@ export interface ClientToServerEvents {
   'room:botSeat': (p: { playerId: PlayerId }, ack: Ack) => void;
   /** Host only, once the game is over: back to the lobby with the same players. */
   'room:rematch': (ack: Ack) => void;
-  'room:chat': (p: { text?: string; reaction?: string }, ack: Ack) => void;
+  'room:chat': (p: { text: string }, ack: Ack) => void;
   /** Throw one of your dice. */
   'game:throw': (p: { id: number; flick: Flick }, ack: Ack) => void;
 }

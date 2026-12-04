@@ -5,7 +5,6 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
-  REACTIONS,
   STATE_VERSION,
   apply,
   createGame,
@@ -81,14 +80,14 @@ const LIMITS: Record<NumberSetting, [number, number]> = {
   turnSeconds: [0, 300],
 };
 const BOT_NAMES = [
-  'Godfrey',
-  'Matilda',
-  'Percival',
-  'Isolde',
-  'Aldric',
-  'Rowena',
-  'Edmund',
-  'Elspeth',
+  'Sir Stabs-a-lot',
+  'Lady Macdeath',
+  'Count Your Days',
+  'Baron Wasteland',
+  'Duke of Earl-y Graves',
+  'Viscount Shank',
+  'Dame Arsenic',
+  'Lord Embezzle',
 ];
 const CHAT_KEEP = 50;
 const CHAT_BURST = 5; // messages per socket...
@@ -888,21 +887,18 @@ export class RoomManager {
     const now = Date.now();
     const times = (this.chatTimes.get(socketId) ?? []).filter((t) => now - t < CHAT_WINDOW_MS);
     if (times.length >= CHAT_BURST) throw new RoomError('Slow down a little');
-    const { text, reaction } = (typeof p === 'object' && p !== null ? p : {}) as {
-      text?: unknown;
-      reaction?: unknown;
-    };
-    const msg: ChatMessage = { id: room.nextChatId++, at: now, from, name };
-    if (typeof reaction === 'string' && (REACTIONS as readonly string[]).includes(reaction)) {
-      msg.reaction = reaction;
-    } else if (typeof text === 'string') {
+    const { text } = (typeof p === 'object' && p !== null ? p : {}) as { text?: unknown };
+    const clean =
       // eslint-disable-next-line no-control-regex
-      const clean = text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
-      if (!clean) throw new RoomError('Write something first');
-      msg.text = clean.slice(0, 200);
-    } else {
-      throw new RoomError('Write something first');
-    }
+      typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : '';
+    if (!clean) throw new RoomError('Write something first');
+    const msg: ChatMessage = {
+      id: room.nextChatId++,
+      at: now,
+      from,
+      name,
+      text: clean.slice(0, 200),
+    };
     times.push(now);
     this.chatTimes.set(socketId, times);
     room.chat.push(msg);

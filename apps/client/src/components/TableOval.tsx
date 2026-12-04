@@ -11,7 +11,6 @@ import { Eye } from './GoldTrack';
  */
 export function TableOval({ game, onSeat }: { game: GameView; onSeat?: (id: string) => void }) {
   const room = useGame((s) => s.room);
-  const floats = useGame((s) => s.floats);
   const n = game.players.length;
   const kingSeat = game.players.find((p) => p.role === 'king')?.seat ?? 0;
   const away = new Set(room?.seats.filter((s) => !s.connected && !s.bot).map((s) => s.playerId));
@@ -36,9 +35,6 @@ export function TableOval({ game, onSeat }: { game: GameView; onSeat?: (id: stri
             away={away.has(p.id)}
             bot={bots.has(p.id)}
             style={style}
-            reactions={floats
-              .filter((f) => f.from === p.id)
-              .map((f) => ({ id: f.id, r: f.reaction! }))}
             {...(onSeat && { onClick: () => onSeat(p.id) })}
           />
         );
@@ -108,10 +104,9 @@ function Seat(props: {
   away: boolean;
   bot: boolean;
   style: CSSProperties;
-  reactions: { id: number; r: string }[];
   onClick?: () => void;
 }) {
-  const { player: p, game, away, bot, style, reactions, onClick } = props;
+  const { player: p, game, away, bot, style, onClick } = props;
   const gold = useTween(p.gold);
   const [flash, setFlash] = useState<'up' | 'down' | null>(null);
   const prev = useRef(p.gold);
@@ -182,11 +177,6 @@ function Seat(props: {
           </span>
         )}
       </button>
-      {reactions.map((x) => (
-        <span key={x.id} className="seat-reaction" aria-hidden="true">
-          {x.r}
-        </span>
-      ))}
     </div>
   );
 }

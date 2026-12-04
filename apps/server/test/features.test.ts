@@ -256,12 +256,12 @@ describe('chat', () => {
     const code = h.session!.code;
     const a = await joiner(code, 'A');
     await h.must('room:chat', { text: '  Hello\u0007 table  ' });
-    await a.must('room:chat', { reaction: '👑' });
-    expect(await a.call('room:chat', { reaction: '💩' })).toMatchObject({ ok: false });
+    await a.must('room:chat', { text: 'Long live the King' });
+    expect(await a.call('room:chat', { reaction: '👑' })).toMatchObject({ ok: false });
     expect(await a.call('room:chat', { text: '   ' })).toMatchObject({ ok: false });
     await until(() => a.chat.length === 2);
     expect(a.chat[0]).toMatchObject({ from: h.me, name: 'Host', text: 'Hello  table' });
-    expect(a.chat[1]).toMatchObject({ reaction: '👑', name: 'A' });
+    expect(a.chat[1]).toMatchObject({ text: 'Long live the King', name: 'A' });
 
     const w = await client();
     await w.must('room:watch', { code, name: 'Fan' });
