@@ -33,7 +33,7 @@ import { Timers } from './timers';
 export interface Transport {
   roomInfo(socketIds: string[], info: RoomInfo): void;
   gameUpdate(socketId: string, update: GameUpdate): void;
-  closed(socketId: string, reason: 'kicked' | 'expired'): void;
+  closed(socketId: string, reason: 'kicked' | 'expired' | 'left'): void;
   chat(socketIds: string[], payload: { messages: ChatMessage[]; replace: boolean }): void;
 }
 
@@ -603,18 +603,36 @@ export class RoomManager {
     return this.attach(socketId, room, seat, sid);
   }
 
-  /** Leaving the lobby gives up the seat; leaving a running game just disconnects. */
+  /**
+   * Leaving gives up the seat for good. In the lobby the seat goes; in a running game a bot
+   * takes it over and plays out the hand, so the game carries on without them.
+   */
   leave(socketId: string): void {
     const { room, seat } = this.where(socketId);
     // Leaving on purpose: don't pull this browser back into the seat next time.
     delete seat.sid;
     this.detach(socketId);
-    if (room.state) return;
     for (const id of seat.sockets) {
       this.sockets.delete(id);
-      this.transport.closed(id, 'kicked');
+      this.transport.closed(id, 'left');
     }
-    this.removeSeat(room, seat);
+    seat.sockets.clear();
+    if (!room.state || room.state.phase === 'ended') {
+      this.removeSeat(room, seat);
+      return;
+    }
+    seat.bot = true;
+    seat.token = randomBytes(24).toString('hex'); // the old session can't take it back
+    if (room.seats.every((s) => s.bot)) {
+      this.remove(room); // nobody left to play for
+      return;
+    }
+    if (room.hostId === seat.playerId) {
+      const people = room.seats.filter((s) => !s.bot);
+      room.hostId = (people.find((s) => s.sockets.size > 0) ?? people[0])!.playerId;
+    }
+    room.broadcastInfo();
+    this.scheduleBots(room);
   }
 
   private removeSeat(room: Room, seat: Seat): void {

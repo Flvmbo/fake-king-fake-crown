@@ -268,7 +268,13 @@ socket.on('room:chat', ({ messages, replace }) => {
 socket.on('game:update', receive);
 socket.on('room:closed', ({ reason }) => {
   leaveLocally();
-  notice(reason === 'kicked' ? 'You were removed from the room.' : 'The room has closed.');
+  notice(
+    reason === 'kicked'
+      ? 'You were removed from the room.'
+      : reason === 'left'
+        ? 'You left the game.'
+        : 'The room has closed.',
+  );
 });
 
 socket.connect();

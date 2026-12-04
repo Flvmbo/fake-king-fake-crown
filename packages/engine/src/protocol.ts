@@ -158,7 +158,7 @@ export interface ServerToClientEvents {
   'room:info': (info: RoomInfo) => void;
   'game:update': (update: GameUpdate) => void;
   /** You no longer have a seat in this room. */
-  'room:closed': (p: { reason: 'kicked' | 'expired' }) => void;
+  'room:closed': (p: { reason: 'kicked' | 'expired' | 'left' }) => void;
   /** New chat messages; `replace` (on joining) means these are the whole recent history. */
   'room:chat': (p: { messages: ChatMessage[]; replace: boolean }) => void;
 }

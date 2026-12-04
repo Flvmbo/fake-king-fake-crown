@@ -2,6 +2,7 @@ import type { GameView } from '@fkfc/engine';
 import { clock, useNames, useSecondsLeft } from '../lib/hooks';
 import { ROUND_WORDS } from '../lib/text';
 import { actions, useGame } from '../store';
+import { LeaveGame } from './Leave';
 
 /** The round tracker: round word, its turning direction, and what's happening now. */
 export function TopBar({ game }: { game: GameView }) {
@@ -58,6 +59,7 @@ export function TopBar({ game }: { game: GameView }) {
         >
           ?
         </button>
+        {game.phase !== 'ended' && <LeaveGame />}
       </div>
     </header>
   );

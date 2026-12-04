@@ -2216,3 +2216,34 @@ a {
   height: 22px;
   accent-color: var(--ink);
 }
+
+/* ---------- Leaving a game ---------- */
+
+.leave-text {
+  margin: 0 0 20px;
+}
+
+.leave-actions {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+
+/* Fills with ink from the left while held; the label inverts as the ink passes under it. */
+.hold {
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: linear-gradient(
+    to right,
+    var(--ink) calc(var(--hold, 0) * 100%),
+    var(--paper) calc(var(--hold, 0) * 100%)
+  );
+}
+
+.hold-label {
+  color: var(--paper);
+  mix-blend-mode: difference;
+}
