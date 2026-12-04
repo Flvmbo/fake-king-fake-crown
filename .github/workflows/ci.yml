@@ -1,7 +1,7 @@
-# Checks every push and pull request. Pushes to main then deploy to Fly.io, once the checks
-# pass, if the repository has a FLY_APP variable (forks without one just run the checks).
+# Checks every push and pull request. Pushes to main then deploy to Fly.io once the checks
+# pass, if a FLY_APP variable is set (without one, the deploy job stops before deploying).
 #
-# Repository settings > Secrets and variables > Actions:
+# Settings > Environments > production (or repository-wide, in Secrets and variables > Actions):
 #   secret    FLY_API_TOKEN    fly tokens create deploy --app <app>
 #   variable  FLY_APP          the Fly app name
 #   variable  SITE_URL         the public address, e.g. https://example.com
@@ -43,7 +43,9 @@ jobs:
 
   deploy:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.FLY_APP != ''
+    # The variables may live in the production environment, which the job-level `if` can't see,
+    # so FLY_APP is checked in the steps instead.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # One deploy at a time; a newer push waits for the running one instead of cutting it off.
     concurrency:
@@ -53,9 +55,19 @@ jobs:
       name: production
       url: ${{ vars.SITE_URL }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Check the deploy is configured
+        id: config
+        env:
+          FLY_APP: ${{ vars.FLY_APP }}
+        run: |
+          if [ -n "$FLY_APP" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No FLY_APP variable: not deploying."; fi
+      - if: steps.config.outputs.deploy
+        uses: actions/checkout@v5
+      - if: steps.config.outputs.deploy
+        uses: superfly/flyctl-actions/setup-flyctl@master
       - name: Write fly.toml
+        if: steps.config.outputs.deploy
         env:
           FLY_APP: ${{ vars.FLY_APP }}
           SITE_URL: ${{ vars.SITE_URL }}
@@ -64,6 +76,7 @@ jobs:
           FLY_VOLUME: ${{ vars.FLY_VOLUME }}
         run: scripts/fly-config.sh > fly.toml
       - name: Deploy
+        if: steps.config.outputs.deploy
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: flyctl deploy --remote-only

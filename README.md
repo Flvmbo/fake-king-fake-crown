@@ -107,7 +107,10 @@ fly volumes create my_app_data --size 1 --region lhr --app my-app   # where save
 fly tokens create deploy --app my-app                               # for FLY_API_TOKEN
 ```
 
-Then, in the repository's **Settings → Secrets and variables → Actions**:
+Then add these in **Settings → Environments → `production`** (create it, and limit its
+deployment branches to `main`), or repository-wide in **Settings → Secrets and variables →
+Actions**. The Spaceship keys must be repository secrets: the domain workflow doesn't use the
+environment.
 
 | Name                                        | Kind     | Value                                                     |
 | ------------------------------------------- | -------- | --------------------------------------------------------- |
