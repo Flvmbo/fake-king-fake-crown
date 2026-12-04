@@ -3,6 +3,7 @@
 
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
+  BOT_SKILLS,
   MAX_PLAYERS,
   MIN_PLAYERS,
   STATE_VERSION,
@@ -23,7 +24,7 @@ import type {
   RoomSettings,
   Session,
 } from '@fkfc/engine';
-import { botAction, botTurnCandidates } from './bots';
+import { botMoves } from './bots';
 import { cleanFlick, diceOf, randomFlick, view as diceView } from './dice';
 import type { Rolling } from './dice';
 import { noStore } from './storage';
@@ -73,6 +74,7 @@ const DEFAULT_SETTINGS: RoomSettings = {
   promptSeconds: 30,
   turnSeconds: 0,
   rollDice: true,
+  botSkill: 'easy',
 };
 type NumberSetting = 'negotiationSeconds' | 'promptSeconds' | 'turnSeconds';
 const LIMITS: Record<NumberSetting, [number, number]> = {
@@ -113,6 +115,10 @@ export class Room {
   nextDieId = 1;
   /** The bot turn (round:turn) already announced with a longer first pause. */
   botTurnSeen = '';
+  /** Offers each bot has made, by round:playerId, so cunning bots don't pester. */
+  botOffers = new Map<string, number>();
+  /** Which bot thinks first on the next tick, so no bot hogs the table. */
+  botCursor = 0;
   diceTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -685,6 +691,12 @@ export class RoomManager {
       if (typeof dice !== 'boolean') throw new RoomError('rollDice must be true or false');
       room.settings.rollDice = dice;
     }
+    const skill = (patch as Record<string, unknown>).botSkill;
+    if (skill !== undefined) {
+      if (!(BOT_SKILLS as readonly unknown[]).includes(skill))
+        throw new RoomError(`botSkill must be one of: ${BOT_SKILLS.join(', ')}`);
+      room.settings.botSkill = skill as RoomSettings['botSkill'];
+    }
     for (const key of Object.keys(LIMITS) as NumberSetting[]) {
       const v = (patch as Record<string, unknown>)[key];
       if (v === undefined) continue;
@@ -713,6 +725,7 @@ export class RoomManager {
     room.gameNo++;
     room.state = state;
     room.history = [];
+    room.botOffers.clear();
     room.record(events);
     this.scheduleBots(room);
     try {
@@ -843,14 +856,24 @@ export class RoomManager {
       }
       return;
     }
-    for (const seat of room.seats) {
-      if (!seat.bot || seat.open) continue;
-      const action = botAction(state, seat.playerId);
-      if (action && room.dispatch(action) === null) return;
-      if (state.phase === 'playing' && state.activePlayer === seat.playerId && !state.pending) {
-        for (const a of botTurnCandidates(state, seat.playerId)) {
-          if (room.dispatch(a) === null) return;
-        }
+    const seats = room.seats.filter((s) => s.bot && !s.open);
+    const first = room.botCursor++ % Math.max(1, seats.length);
+    const t0 = performance.now();
+    for (let k = 0; k < seats.length; k++) {
+      // Cunning bots think for a while; past this, the rest wait for the next tick.
+      if (k > 0 && performance.now() - t0 > 150) {
+        this.scheduleBots(room);
+        return;
+      }
+      const seat = seats[(first + k) % seats.length]!;
+      const key = `${state.round}:${seat.playerId}`;
+      const moves = botMoves(room.settings.botSkill, state, seat.playerId, {
+        offersMade: room.botOffers.get(key) ?? 0,
+      });
+      for (const a of moves) {
+        if (room.dispatch(a) !== null) continue;
+        if (a.type === 'offerTrade') room.botOffers.set(key, (room.botOffers.get(key) ?? 0) + 1);
+        return;
       }
     }
   }

@@ -17,7 +17,8 @@ non-commercial. See [LICENSE.md](LICENSE.md).
 - **Your seat is remembered.** Each browser keeps a device id, so a refresh, a closed tab or a
   server restart puts the player back in the same seat with the same hand.
 - **Bots** fill empty seats in the lobby, and the host can hand a dropped-out player's seat to
-  one until they return.
+  one until they return. Easy bots make simple moves; cunning ones try each move out on copies
+  of the game (shuffling every card they can't see, so they never peek), and make deals.
 - **Throwing dice.** When a card calls for a roll, each roller flicks their own die across a
   tray (or taps it, presses Enter, or shakes their phone); everyone sees the same throw land.
   The server decides the number. Whoever hasn't thrown after 15 seconds has it thrown for them.
