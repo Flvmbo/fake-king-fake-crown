@@ -1,0 +1,43 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Local data: the game server's saved rooms
+apps/server/data/
+*.db
+*.db-shm
+*.db-wal
+
+# The original print-and-play PDFs, and the tools that cut the card and site images from them
+# (the images are in assets/; these stay local)
+assets/source/
+scripts/extract_cards.py
+scripts/card_text.py
+scripts/card_text_overrides.json
+scripts/dump-cards.ts
+scripts/make_site_images.py
+
+# Deployment: each deployment keeps its own. GitHub Actions writes it from repository
+# variables; see README.md.
+fly.toml
+
+# Secrets: copy .env.example to .env
+.env
+.env.*
+!.env.example
+
+# Private notes
+docs/
+
+# Python
+__pycache__/
+*.pyc
+
+# Logs and OS / editor files
+*.log
+.DS_Store
+.idea/
+.vscode/
