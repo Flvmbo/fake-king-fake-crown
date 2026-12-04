@@ -47,7 +47,7 @@ export interface ManagerOptions {
   hostGraceMs?: number;
   /** Where rooms are saved. Defaults to nowhere (tests). */
   store?: Store;
-  /** How long bots think before each move. */
+  /** A fixed pause before each bot move (tests). Unset, bots pace themselves like players. */
   botDelayMs?: number;
   /** Players' dice: time to throw before it's done for them, and time to let them land. */
   diceMs?: { throw: number; settle: number };
@@ -111,6 +111,8 @@ export class Room {
   /** An update held back while players throw its dice. */
   rolling: Rolling | null = null;
   nextDieId = 1;
+  /** The bot turn (round:turn) already announced with a longer first pause. */
+  botTurnSeen = '';
   diceTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -362,7 +364,7 @@ export class RoomManager {
   private readonly watching = new Map<string, string>();
   /** socket id -> times of its recent chat messages */
   private readonly chatTimes = new Map<string, number[]>();
-  private readonly botDelayMs: number;
+  private readonly botDelayMs: number | undefined;
   readonly diceMs: { throw: number; settle: number };
   readonly historySize: number;
   private readonly defaults: RoomSettings;
@@ -380,7 +382,7 @@ export class RoomManager {
     this.historySize = opts.historySize ?? 200;
     this.hostGraceMs = opts.hostGraceMs ?? 20_000;
     this.store = opts.store ?? noStore;
-    this.botDelayMs = opts.botDelayMs ?? 900;
+    this.botDelayMs = opts.botDelayMs;
     this.diceMs = opts.diceMs ?? { throw: 15_000, settle: 2_600 };
   }
 
@@ -785,8 +787,27 @@ export class RoomManager {
     room.botTimer = setTimeout(() => {
       room.botTimer = null;
       if (this.rooms.get(room.code) === room) this.runBots(room);
-    }, this.botDelayMs);
+    }, this.botPause(room));
     room.botTimer.unref?.();
+  }
+
+  /**
+   * How long a bot waits before its next move: long enough for the table to read what just
+   * happened, a bit longer at the start of a bot's turn, and never exactly the same.
+   */
+  private botPause(room: Room): number {
+    if (this.botDelayMs !== undefined) return this.botDelayMs;
+    const s = room.state!;
+    const jitter = Math.round((Math.random() - 0.5) * 600);
+    if (room.rolling) return 1200 + jitter;
+    if (s.pending) return 1500 + jitter;
+    if (s.phase === 'negotiation') return 2000 + jitter;
+    const turn = `${s.round}:${s.turnIndex}`;
+    if (s.activePlayer && room.seat(s.activePlayer)?.bot && room.botTurnSeen !== turn) {
+      room.botTurnSeen = turn;
+      return 3200 + jitter;
+    }
+    return 2500 + jitter;
   }
 
   private runBots(room: Room): void {
