@@ -21,6 +21,6 @@ export type {
   NegotiationView,
 } from './view';
 export type * from './protocol';
-export { REACTIONS, TRAY_H, TRAY_W } from './protocol';
+export { TRAY_H, TRAY_W, waveEnd } from './protocol';
 export { playInputs } from './cards/inputs';
 export type { PlayInputs, TargetInput, TargetKind } from './cards/inputs';

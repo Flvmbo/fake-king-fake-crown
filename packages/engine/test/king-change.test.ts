@@ -42,13 +42,30 @@ describe('changing the King', () => {
     }
   });
 
-  it('keeps rolling while several challengers remain ahead', () => {
+  it('crowns the richest of several challengers without rolling', () => {
+    const ctx = ctxOf(newGame(6, 'multi'));
+    gainFromBank(ctx, 'p1', 300);
+    gainFromBank(ctx, 'p2', 500);
+    gainFromBank(ctx, 'p3', 100);
+    checkKingChange(ctx);
+    expect(getKing(ctx.state).id).toBe('p2');
+    expect(ctx.events.some((e) => e.type === 'diceRolled')).toBe(false);
+    expect(getPlayer(ctx.state, 'p1').gold).toBe(900);
+    expect(getPlayer(ctx.state, 'p3').gold).toBe(700);
+  });
+
+  it('rolls only among the nobles tied for the most', () => {
     const ctx = ctxOf(newGame(6, 'multi'));
     for (const id of ['p1', 'p2', 'p3']) gainFromBank(ctx, id, 1000);
+    gainFromBank(ctx, 'p4', 200);
     checkKingChange(ctx);
-    const golds = ctx.state.players.filter((p) => p.role === 'noble').map((p) => p.gold);
-    expect(Math.max(...golds)).toBeLessThanOrEqual(getKing(ctx.state).gold);
+    const rollers = new Set(
+      ctx.events.flatMap((e) => (e.type === 'diceRolled' ? [e.playerId] : [])),
+    );
+    expect([...rollers].sort()).toEqual(['p1', 'p2', 'p3']);
     expect(['p1', 'p2', 'p3']).toContain(getKing(ctx.state).id);
+    expect(getKing(ctx.state).gold).toBe(1600);
+    expect(getPlayer(ctx.state, 'p4').gold).toBe(800);
   });
 
   it('ends the turn of a noble who becomes King mid-turn and continues with the next seat', () => {

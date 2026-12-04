@@ -193,14 +193,28 @@ a {
 }
 
 .home-title p {
-  margin-top: 16px;
-  max-width: 34ch;
-  font-size: 17px;
+  margin-top: 18px;
+  max-width: 30ch;
+  font-weight: 800;
+  font-size: clamp(19px, 4.6vw, 24px);
+  line-height: 1.2;
+}
+
+.home-title .home-small {
+  margin-top: 8px;
+  font-weight: 500;
+  font-size: 15px;
 }
 
 .home-forms {
   display: grid;
   gap: 20px;
+}
+
+/* The one thing most visitors came to do. */
+.home-start {
+  padding: 22px 20px;
+  font-size: 24px;
 }
 
 .home-choice {
@@ -213,18 +227,7 @@ a {
 
 .home-choice h2 {
   font-weight: 900;
-  font-size: 22px;
-}
-
-@media (min-width: 640px) {
-  .home-forms {
-    grid-template-columns: 1fr 1fr;
-  }
-  .home-forms > .field,
-  .home-forms > .btn-quiet,
-  .home-forms > .hint {
-    grid-column: 1 / -1;
-  }
+  font-size: 20px;
 }
 
 .credits {
@@ -721,37 +724,6 @@ a {
   font-weight: 700;
   font-size: 11px;
   text-transform: uppercase;
-}
-
-.seat-reaction {
-  position: absolute;
-  left: 50%;
-  top: -6px;
-  font-size: 34px;
-  pointer-events: none;
-  transform: translate(-50%, 0);
-  animation: float-up 2.6s ease-out forwards;
-}
-
-@keyframes float-up {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 10px) scale(0.6);
-  }
-  12% {
-    opacity: 1;
-    transform: translate(-50%, -8px) scale(1.15);
-  }
-  to {
-    opacity: 0;
-    transform: translate(-50%, -70px) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .seat-reaction {
-    animation: none;
-  }
 }
 
 /* The last card played face up, lying in the middle of the felt. */
@@ -1495,6 +1467,24 @@ a {
   font-style: italic;
 }
 
+/* The herald's gossip at the end of a game. */
+.gossip {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+
+/* The herald's aside: its own quieter line under the plain record. */
+.log-quip {
+  display: block;
+  color: var(--mute);
+  font-weight: 500;
+  font-size: 14px;
+}
+
 /* ---------- Sheets (modal dialogs) ---------- */
 
 .sheet {
@@ -1783,22 +1773,6 @@ a {
   gap: 10px;
 }
 
-.reactions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.reaction {
-  width: 44px;
-  height: 44px;
-  border: var(--rule);
-  border-radius: 50%;
-  background: var(--paper);
-  font-size: 22px;
-  line-height: 1;
-}
-
 .chat-list {
   display: grid;
   gap: 6px;
@@ -2048,7 +2022,7 @@ a {
   display: grid;
   place-items: center;
   padding: 16px;
-  /* The table stays usable around the tray (chat, reactions); the game itself waits. */
+  /* The table stays usable around the tray (chat); the game itself waits. */
   pointer-events: none;
 }
 
@@ -2192,6 +2166,10 @@ a {
   color: var(--paper);
 }
 
+.dice-again {
+  font-weight: 800;
+}
+
 .dice-hint {
   padding: 0 16px 14px;
   font-size: 0.9rem;
@@ -2215,4 +2193,35 @@ a {
   width: 22px;
   height: 22px;
   accent-color: var(--ink);
+}
+
+/* ---------- Leaving a game ---------- */
+
+.leave-text {
+  margin: 0 0 20px;
+}
+
+.leave-actions {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+
+/* Fills with ink from the left while held; the label inverts as the ink passes under it. */
+.hold {
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: linear-gradient(
+    to right,
+    var(--ink) calc(var(--hold, 0) * 100%),
+    var(--paper) calc(var(--hold, 0) * 100%)
+  );
+}
+
+.hold-label {
+  color: var(--paper);
+  mix-blend-mode: difference;
 }

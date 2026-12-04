@@ -24,7 +24,9 @@ non-commercial. See [LICENSE.md](LICENSE.md).
   The host can switch this off in the lobby.
 - **Timers** for negotiation, answering cards and, optionally, each play.
 - **Spectators** can watch with the room link; hands and face-down cards stay hidden.
-- Chat and quick reactions, an end-of-game recap, and a rematch with the same table.
+- **Leaving.** A player who has to go holds a button to leave; a bot takes their seat and
+  plays out the hand.
+- Chat, an end-of-game recap, and a rematch with the same table.
 
 Rooms are saved in SQLite (`DB_PATH`), with every action logged so a game can be replayed.
 

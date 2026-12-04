@@ -3,7 +3,7 @@
 // phone to just throw. Everyone sees every throw: the same flick plays out on every screen
 // and lands on the number the server rolled.
 
-import { TRAY_H, TRAY_W } from '@fkfc/engine';
+import { TRAY_H, TRAY_W, waveEnd } from '@fkfc/engine';
 import type { DiceView, DieView, Flick } from '@fkfc/engine';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
@@ -12,14 +12,15 @@ import type { Throw } from '../lib/dice';
 import { useNames } from '../lib/hooks';
 import { play } from '../lib/sound';
 import { actions, useGame } from '../store';
+import { diceRemark } from '../lib/voice';
 
 /** What each roll is for, in a line. Keyed by the engine's roll reason. */
 const REASONS: Record<string, { title: string; goal: string }> = {
   'Mad King': { title: 'Mad King', goal: 'Everyone rolls. A 1 costs 300 (the King 500).' },
   'Black Plague': { title: 'Black Plague', goal: 'A 1 costs both nobles in the pair 200.' },
-  'Black Plague (lone partner)': {
+  'Black Plague (with the King)': {
     title: 'Black Plague',
-    goal: 'The lone noble rolls for their partner too. A 1 costs them 200.',
+    goal: 'The King rolls with the lone noble. A 1 on either die costs the noble 200.',
   },
   'Meat for Meat': { title: 'Meat for Meat', goal: 'Roll higher to collect 200.' },
   'We Ride Together': {
@@ -45,10 +46,18 @@ const REASONS: Record<string, { title: string; goal: string }> = {
   Unprotected: { title: 'Unprotected', goal: '5 or more clears the other Knights.' },
   Indebted: { title: 'Indebted', goal: '3 or more and the debt stands.' },
   'simultaneous King': {
-    title: 'Two Kings at once',
-    goal: 'More than one noble passed the King. The lowest roll loses 100.',
+    title: 'A tie for the crown',
+    goal: 'Nobles tied for the most gold passed the King. The lowest roll loses 100.',
   },
 };
+
+/** The roll-off's goal line, naming who is tied. */
+function crownTie(names: string[]): string {
+  if (names.length === 2)
+    return `${names[0]} and ${names[1]} are tied for the most gold, and both passed the King. The lower roll loses 100; the other takes the crown.`;
+  const list = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return `${list} are tied for the most gold, and all passed the King. The lowest roll loses 100.`;
+}
 
 const FRAME_MS = 1000 / 60;
 /** How long the tray stays open after the last die lands, to read the result. */
@@ -112,6 +121,22 @@ export function DiceTray() {
 
   for (const d of shown?.dice ?? []) if (d.value !== null) values.current.set(d.id, d.value);
 
+  // Only the current wave is on show, so a roll-off after a card's own dice (or a re-roll of
+  // a tie) opens a fresh tray with its own title. The server starts a wave only once the
+  // dice before it have landed.
+  const all = shown?.dice ?? [];
+  let waveStart = 0;
+  for (let i = 0; i < all.length;) {
+    const end = waveEnd(all, i);
+    if (end >= all.length) {
+      waveStart = i;
+      break;
+    }
+    i = end;
+  }
+  const wave = all.slice(waveStart);
+  const reroll = waveStart > 0 && all[waveStart - 1]!.reason === wave[0]?.reason;
+
   // The tray's size on screen: everything inside is in tray units, scaled to fit.
   const isOpen = shown !== null;
   useLayoutEffect(() => {
@@ -170,7 +195,10 @@ export function DiceTray() {
           play('land');
           setLanded((l) => ({ ...l, [id]: true }));
           const die = shown.dice.find((d) => d.id === id);
-          if (die) setSaid(`${die.playerId === me ? 'You' : n(die.playerId)} rolled ${value}.`);
+          if (die)
+            setSaid(
+              `${die.playerId === me ? 'You' : n(die.playerId)} rolled ${value}. ${diceRemark(value, id) ?? ''}`,
+            );
         }
       }
       if (clacked) play('clack');
@@ -180,7 +208,7 @@ export function DiceTray() {
     return () => cancelAnimationFrame(raf);
   }, [shown, place, me, n]);
 
-  const unthrown = (shown?.dice ?? []).filter((d) => !d.flick && !anims.current.has(d.id));
+  const unthrown = wave.filter((d) => !d.flick && !anims.current.has(d.id));
   const mine = unthrown.find((d) => d.playerId === me) ?? null;
 
   const throwMine = useCallback(
@@ -294,20 +322,32 @@ export function DiceTray() {
   }, [live]);
 
   if (!shown) return null;
-  const first = shown.dice[0];
-  const why = first ? (REASONS[first.reason] ?? { title: first.reason, goal: '' }) : null;
+  const first = wave[0];
+  const known = first ? (REASONS[first.reason] ?? { title: first.reason, goal: '' }) : null;
+  const why =
+    known && first?.reason === 'simultaneous King'
+      ? { ...known, goal: crownTie(wave.map((d) => n(d.playerId))) }
+      : known;
   const waitingOn = unthrown.filter((d) => d.playerId !== me);
   const secs = live ? Math.max(0, Math.ceil((live.endsAt - now) / 1000)) : 0;
+  // The herald's word on the latest die to land on a 1 or a 6.
+  const remark =
+    wave
+      .filter((d) => landed[d.id])
+      .map((d) => diceRemark(values.current.get(d.id) ?? 0, d.id))
+      .filter(Boolean)
+      .at(-1) ?? ' ';
 
   return (
     <div className="dice-layer">
       <section className="dice-panel" aria-label="Dice">
         <header className="dice-head">
           <h2>{why?.title}</h2>
+          {reroll && <p className="dice-again">It’s a tie, so they roll again.</p>}
           {why?.goal && <p>{why.goal}</p>}
         </header>
         <div className="dice-tray" ref={trayRef} style={{ aspectRatio: `${TRAY_W} / ${TRAY_H}` }}>
-          {shown.dice.map((d) => {
+          {wave.map((d) => {
             const isMine = d.id === mine?.id;
             const flying = anims.current.has(d.id);
             const rest = restOf(Math.max(0, unthrown.indexOf(d)), unthrown.length);
@@ -362,7 +402,7 @@ export function DiceTray() {
           })}
         </div>
         <ul className="dice-who">
-          {shown.dice.map((d) => (
+          {wave.map((d) => (
             <li key={d.id} className={landed[d.id] ? 'is-done' : undefined}>
               <strong>{d.playerId === me ? 'You' : n(d.playerId)}</strong>{' '}
               {landed[d.id]
@@ -378,7 +418,7 @@ export function DiceTray() {
             ? `Drag your die and let go to throw it. Or tap it${motion === 'on' ? ', or shake your phone' : ''}.`
             : waitingOn.length > 0
               ? `Waiting for ${waitingOn.map((d) => n(d.playerId)).join(', ')}…`
-              : ' '}
+              : remark}
           {live && mine && ` If you don’t, it’s thrown for you in ${secs}s.`}
         </p>
         {mine && motion === 'ask' && (

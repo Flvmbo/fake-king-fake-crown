@@ -86,7 +86,10 @@ export function Rules() {
           new and old King swap seats and swap hands as they are.
         </p>
         <ul>
-          <li>If two nobles overtake the King at once, they roll: the lowest loses 100.</li>
+          <li>
+            If several nobles overtake the King at once, the richest is crowned. Nobles tied for the
+            most roll: the lowest loses 100.
+          </li>
           <li>The new King’s debts are cleared, and a Royal Bomb in their hand is discarded.</li>
           <li>If it happens during someone’s turn, play moves on to the next player.</li>
         </ul>

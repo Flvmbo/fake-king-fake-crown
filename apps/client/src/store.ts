@@ -61,8 +61,6 @@ interface State {
   /** The room this tab is watching as a spectator, if any. */
   watching: string | null;
   chat: ChatMessage[];
-  /** Reactions floating over seats right now. */
-  floats: ChatMessage[];
   /** A card shown full size on request (long-press or tap on a card anywhere). */
   peek: string | null;
 }
@@ -109,7 +107,6 @@ export const useGame = create<State>(() => ({
   sound: soundOn(),
   watching: JSON.parse(sessionStorage.getItem(WATCH_KEY) ?? 'null') as string | null,
   chat: [],
-  floats: [],
   peek: null,
 }));
 
@@ -140,7 +137,6 @@ function leaveLocally(): void {
     seenHands: {},
     seenFaceDown: [],
     chat: [],
-    floats: [],
   });
 }
 
@@ -257,18 +253,17 @@ socket.on('room:info', (room) => {
 });
 socket.on('room:chat', ({ messages, replace }) => {
   set((s) => ({ chat: replace ? messages : [...s.chat, ...messages].slice(-100) }));
-  if (replace) return;
-  const reactions = messages.filter((m) => m.reaction);
-  if (reactions.length === 0) return;
-  set((s) => ({ floats: [...s.floats, ...reactions] }));
-  for (const r of reactions) {
-    setTimeout(() => set((s) => ({ floats: s.floats.filter((f) => f.id !== r.id) })), 2600);
-  }
 });
 socket.on('game:update', receive);
 socket.on('room:closed', ({ reason }) => {
   leaveLocally();
-  notice(reason === 'kicked' ? 'You were removed from the room.' : 'The room has closed.');
+  notice(
+    reason === 'kicked'
+      ? 'You were removed from the room.'
+      : reason === 'left'
+        ? 'You left the game.'
+        : 'The room has closed.',
+  );
 });
 
 socket.connect();
@@ -343,5 +338,5 @@ export const actions = {
   addBot: () => actions.run(call('room:addBot')),
   botSeat: (playerId: string) => actions.run(call('room:botSeat', { playerId })),
   rematch: () => actions.run(call('room:rematch')),
-  say: (p: { text?: string; reaction?: string }) => actions.run(call('room:chat', p)),
+  say: (p: { text: string }) => actions.run(call('room:chat', p)),
 };

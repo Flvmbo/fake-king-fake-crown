@@ -156,6 +156,31 @@ describe('bots', () => {
     await back.must('room:resume', { code, token });
     await until(() => back.info?.seats.find((s) => s.playerId === gone.me)?.bot === false);
   });
+
+  it('take over the seat of a player who leaves mid-game, for good', async () => {
+    const h = await host();
+    const code = h.session!.code;
+    const others = [await joiner(code, 'A'), await joiner(code, 'B'), await joiner(code, 'C')];
+    await h.must('room:start');
+    await until(() => others.every((o) => !!o.update));
+    const token = h.session!.token;
+    await h.must('room:leave');
+    await until(() => others[0]!.info!.seats.find((s) => s.playerId === h.me)!.bot);
+    // The host role passes to someone still playing, and the leaver can't come back.
+    expect(others.map((o) => o.me)).toContain(others[0]!.info!.hostId);
+    const back = await client();
+    expect(await back.call('room:resume', { code, token })).toMatchObject({ ok: false });
+  });
+
+  it('close the room once every player has left', async () => {
+    const h = await host();
+    const code = h.session!.code;
+    for (let i = 0; i < 3; i++) await h.must('room:addBot');
+    await h.must('room:start');
+    await until(() => !!h.update);
+    await h.must('room:leave');
+    expect(server.manager.rooms.has(code)).toBe(false);
+  });
 });
 
 describe('lobby', () => {
@@ -231,12 +256,12 @@ describe('chat', () => {
     const code = h.session!.code;
     const a = await joiner(code, 'A');
     await h.must('room:chat', { text: '  Hello\u0007 table  ' });
-    await a.must('room:chat', { reaction: '👑' });
-    expect(await a.call('room:chat', { reaction: '💩' })).toMatchObject({ ok: false });
+    await a.must('room:chat', { text: 'Long live the King' });
+    expect(await a.call('room:chat', { reaction: '👑' })).toMatchObject({ ok: false });
     expect(await a.call('room:chat', { text: '   ' })).toMatchObject({ ok: false });
     await until(() => a.chat.length === 2);
     expect(a.chat[0]).toMatchObject({ from: h.me, name: 'Host', text: 'Hello  table' });
-    expect(a.chat[1]).toMatchObject({ reaction: '👑', name: 'A' });
+    expect(a.chat[1]).toMatchObject({ text: 'Long live the King', name: 'A' });
 
     const w = await client();
     await w.must('room:watch', { code, name: 'Fan' });

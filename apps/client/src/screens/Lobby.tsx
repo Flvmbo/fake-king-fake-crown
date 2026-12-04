@@ -2,6 +2,7 @@ import { MAX_PLAYERS, MIN_PLAYERS } from '@fkfc/engine';
 import type { RoomSettings } from '@fkfc/engine';
 import { useState } from 'react';
 import { actions, useGame } from '../store';
+import { waitingLine } from '../lib/voice';
 
 export function Lobby() {
   const room = useGame((s) => s.room);
@@ -173,15 +174,15 @@ export function Lobby() {
       <div className="lobby-actions">
         {host ? (
           <button className="btn" disabled={missing > 0} onClick={() => run(actions.start())}>
-            {missing > 0
-              ? `Waiting for ${missing} more player${missing === 1 ? '' : 's'}`
-              : 'Deal the cards'}
+            {missing > 0 ? waitingLine(missing) : 'Deal the cards'}
           </button>
         ) : (
           <p className="hint">
             {watching
               ? 'You’re watching. The game appears here when the host deals.'
-              : 'The host deals the cards when everyone is in.'}
+              : missing > 0
+                ? `${waitingLine(missing)}. The host deals once the table is full.`
+                : 'The host deals the cards when they’re ready. Look innocent.'}
           </p>
         )}
         <button className="btn-quiet" onClick={() => actions.leave()}>

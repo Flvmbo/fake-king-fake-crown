@@ -2,6 +2,7 @@ import type { Effect, GameView } from '@fkfc/engine';
 import { useEffect, useRef, useState } from 'react';
 import { useNames } from '../lib/hooks';
 import { cardsIn, describe, effectText } from '../lib/text';
+import { quip } from '../lib/voice';
 import { CardChip } from './CardPeek';
 import { actions, useGame } from '../store';
 
@@ -64,6 +65,7 @@ export function EventLog({ game }: { game: GameView }) {
       id: l.id,
       type: l.event.type,
       text: describe(l.event, n, game.me),
+      quip: quip(l.event, l.id),
       cards: cardsIn(l.event),
     }))
     .filter((l): l is typeof l & { text: string } => l.text !== null);
@@ -71,12 +73,13 @@ export function EventLog({ game }: { game: GameView }) {
     end.current?.scrollIntoView({ block: 'nearest' });
   }, [lines.length]);
   return (
-    <section className="log" aria-label="What happened">
-      <h2>What happened</h2>
+    <section className="log" aria-label="The court record">
+      <h2>The court record</h2>
       <ol>
         {lines.map((l) => (
           <li key={l.id} className={`log-${l.type}`}>
             <span>{l.text}</span>
+            {l.quip && <span className="log-quip">{l.quip}</span>}
             {l.cards.length > 0 && (
               <span className="log-cards">
                 {l.cards.map((c) => (

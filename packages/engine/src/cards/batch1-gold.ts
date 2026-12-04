@@ -66,16 +66,17 @@ registerCard('k-mad-king', {
 });
 
 registerCard('k-black-plague', {
-  // Nobles pair up in seat order. With an odd count, the last noble also rolls a second die
-  // (standing in for a partner); a 1 on either die costs only them.
-  start(ctx) {
+  // Nobles pair up in seat order. With an odd count, the King rolls with the last noble;
+  // a 1 on either die costs only the noble.
+  start(ctx, r) {
     const ids = nobleIds(ctx);
     for (let i = 0; i < ids.length; i += 2) {
       const a = ids[i] as string;
       const b = ids[i + 1];
       if (b === undefined) {
-        const hit = roll(ctx, a, 'Black Plague') === 1;
-        if (roll(ctx, a, 'Black Plague (lone partner)') === 1 || hit) loseToBank(ctx, a, 200);
+        const ra = roll(ctx, a, 'Black Plague (with the King)');
+        const rk = roll(ctx, r.by, 'Black Plague (with the King)');
+        if (ra === 1 || rk === 1) loseToBank(ctx, a, 200);
         continue;
       }
       const ra = roll(ctx, a, 'Black Plague');

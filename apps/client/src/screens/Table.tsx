@@ -2,6 +2,7 @@ import type { GameView } from '@fkfc/engine';
 import { useState } from 'react';
 import { useNames } from '../lib/hooks';
 import { describe } from '../lib/text';
+import { quip } from '../lib/voice';
 import { actions, useGame } from '../store';
 import { DiceTray } from '../components/DiceTray';
 import { Know } from '../components/Know';
@@ -86,7 +87,9 @@ const ANNOUNCE = new Set([
 function Announcer({ game }: { game: GameView }) {
   const n = useNames();
   const last = useGame((s) => [...s.log].reverse().find((l) => ANNOUNCE.has(l.event.type)));
-  const text = last ? describe(last.event, n, game.me) : '';
+  const text = last
+    ? [describe(last.event, n, game.me), quip(last.event, last.id)].filter(Boolean).join(' ')
+    : '';
   return (
     <p className="sr-only" aria-live="polite">
       {text}

@@ -1,29 +1,9 @@
-// Table talk for groups not on a voice call: quick reactions (they float over your seat)
-// and a short chat. Spectators can join in; their messages are marked.
+// Table talk for groups not on a voice call: a short chat. Spectators can join in; their
+// messages are marked.
 
-import { REACTIONS } from '@fkfc/engine';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { actions, useGame } from '../store';
-
-export function Reactions() {
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="reactions" role="group" aria-label="React">
-      {REACTIONS.map((r) => (
-        <button
-          key={r}
-          className="reaction"
-          onClick={async () => setError(await actions.say({ reaction: r }))}
-          aria-label={`React ${r}`}
-        >
-          {r}
-        </button>
-      ))}
-      {error && <span className="hint">{error}</span>}
-    </div>
-  );
-}
 
 export function Chat() {
   const chat = useGame((s) => s.chat);
@@ -45,11 +25,10 @@ export function Chat() {
   }
 
   return (
-    <section className="chat" aria-label="Table talk">
-      <h2>Table talk</h2>
-      <Reactions />
+    <section className="chat" aria-label="Whispers">
+      <h2>Whispers</h2>
       <ol className="chat-list">
-        {messages.length === 0 && <li className="hint">Nothing said yet.</li>}
+        {messages.length === 0 && <li className="hint">Silence. Suspicious.</li>}
         {messages.map((m) => (
           <li key={m.id} className={m.from === me && me ? 'is-mine' : undefined}>
             <strong>
@@ -70,7 +49,7 @@ export function Chat() {
           value={text}
           maxLength={200}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Say something to the table"
+          placeholder="Whisper to the whole table"
           autoComplete="off"
         />
         <button className="btn" disabled={!text.trim()}>

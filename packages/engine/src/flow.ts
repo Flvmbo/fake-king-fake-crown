@@ -52,21 +52,23 @@ export function rollOff(ctx: Ctx, a: PlayerId, b: PlayerId, reason: string): [nu
 /**
  * A noble with more gold than the King becomes King (ties don't count). Run this after
  * every effect that changes gold. If several nobles overtake the King at the same moment,
- * they all roll; the lowest roller (re-rolling ties among the lowest) loses 100, and the
- * check runs again until at most one noble is ahead.
+ * the richest of them is crowned. Only nobles tied for the most roll: the lowest roller
+ * (re-rolling ties among the lowest) loses 100, and the check runs again.
  */
 export function checkKingChange(ctx: Ctx): void {
   for (;;) {
     const kingGold = getKing(ctx.state).gold;
     const challengers = nobles(ctx.state).filter((p) => p.gold > kingGold);
     if (challengers.length === 0) return;
-    const [only] = challengers;
-    if (challengers.length === 1 && only) {
+    const most = Math.max(...challengers.map((p) => p.gold));
+    const richest = challengers.filter((p) => p.gold === most);
+    const [only] = richest;
+    if (richest.length === 1 && only) {
       // Crowning can pay out (Scout bets), so check again afterwards.
       crown(ctx, only.id);
       continue;
     }
-    let rolling = challengers.map((p) => p.id);
+    let rolling = richest.map((p) => p.id);
     while (rolling.length > 1) {
       const rolls = rolling.map((id) => ({ id, value: roll(ctx, id, 'simultaneous King') }));
       const low = Math.min(...rolls.map((r) => r.value));

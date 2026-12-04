@@ -34,16 +34,13 @@ export interface RoomInfo {
   spectators: number;
 }
 
-export const REACTIONS = ['👑', '😂', '😱', '🔥', '👏', '🐍'] as const;
-
 export interface ChatMessage {
   id: number;
   at: number;
   /** The sender's seat, or null for a spectator. */
   from: PlayerId | null;
   name: string;
-  text?: string;
-  reaction?: string;
+  text: string;
 }
 
 /** What a client keeps (e.g. in localStorage) to get back into its seat after a reconnect. */
@@ -83,6 +80,23 @@ export interface Flick {
 
 export const TRAY_W = 400;
 export const TRAY_H = 260;
+
+/**
+ * End (exclusive) of the wave of dice starting at `from`: the longest run with no player
+ * twice and one reason for rolling. A re-roll needs the dice before it to have landed, and
+ * a new reason (a roll-off for the crown after Mad King, say) gets a tray of its own.
+ */
+export function waveEnd(
+  dice: readonly { playerId: string; reason: string }[],
+  from: number,
+): number {
+  const seen = new Set<string>();
+  const reason = dice[from]?.reason;
+  let i = from;
+  while (i < dice.length && !seen.has(dice[i]!.playerId) && dice[i]!.reason === reason)
+    seen.add(dice[i++]!.playerId);
+  return i;
+}
 
 export interface DieView {
   id: number;
@@ -149,7 +163,7 @@ export interface ClientToServerEvents {
   'room:botSeat': (p: { playerId: PlayerId }, ack: Ack) => void;
   /** Host only, once the game is over: back to the lobby with the same players. */
   'room:rematch': (ack: Ack) => void;
-  'room:chat': (p: { text?: string; reaction?: string }, ack: Ack) => void;
+  'room:chat': (p: { text: string }, ack: Ack) => void;
   /** Throw one of your dice. */
   'game:throw': (p: { id: number; flick: Flick }, ack: Ack) => void;
 }
@@ -158,7 +172,7 @@ export interface ServerToClientEvents {
   'room:info': (info: RoomInfo) => void;
   'game:update': (update: GameUpdate) => void;
   /** You no longer have a seat in this room. */
-  'room:closed': (p: { reason: 'kicked' | 'expired' }) => void;
+  'room:closed': (p: { reason: 'kicked' | 'expired' | 'left' }) => void;
   /** New chat messages; `replace` (on joining) means these are the whole recent history. */
   'room:chat': (p: { messages: ChatMessage[]; replace: boolean }) => void;
 }

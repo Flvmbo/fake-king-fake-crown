@@ -5,12 +5,12 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
-  REACTIONS,
   STATE_VERSION,
   apply,
   createGame,
   eventsFor,
   viewFor,
+  waveEnd,
 } from '@fkfc/engine';
 import type {
   Action,
@@ -24,7 +24,7 @@ import type {
   Session,
 } from '@fkfc/engine';
 import { botAction, botTurnCandidates } from './bots';
-import { cleanFlick, diceOf, randomFlick, view as diceView, waveEnd } from './dice';
+import { cleanFlick, diceOf, randomFlick, view as diceView } from './dice';
 import type { Rolling } from './dice';
 import { noStore } from './storage';
 import type { RoomRecord, Store } from './storage';
@@ -33,7 +33,7 @@ import { Timers } from './timers';
 export interface Transport {
   roomInfo(socketIds: string[], info: RoomInfo): void;
   gameUpdate(socketId: string, update: GameUpdate): void;
-  closed(socketId: string, reason: 'kicked' | 'expired'): void;
+  closed(socketId: string, reason: 'kicked' | 'expired' | 'left'): void;
   chat(socketIds: string[], payload: { messages: ChatMessage[]; replace: boolean }): void;
 }
 
@@ -47,7 +47,7 @@ export interface ManagerOptions {
   hostGraceMs?: number;
   /** Where rooms are saved. Defaults to nowhere (tests). */
   store?: Store;
-  /** How long bots think before each move. */
+  /** A fixed pause before each bot move (tests). Unset, bots pace themselves like players. */
   botDelayMs?: number;
   /** Players' dice: time to throw before it's done for them, and time to let them land. */
   diceMs?: { throw: number; settle: number };
@@ -81,14 +81,14 @@ const LIMITS: Record<NumberSetting, [number, number]> = {
   turnSeconds: [0, 300],
 };
 const BOT_NAMES = [
-  'Godfrey',
-  'Matilda',
-  'Percival',
-  'Isolde',
-  'Aldric',
-  'Rowena',
-  'Edmund',
-  'Elspeth',
+  'Sir Stabs-a-lot',
+  'Lady Macdeath',
+  'Count Your Days',
+  'Baron Wasteland',
+  'Duke of Earl-y Graves',
+  'Viscount Shank',
+  'Dame Arsenic',
+  'Lord Embezzle',
 ];
 const CHAT_KEEP = 50;
 const CHAT_BURST = 5; // messages per socket...
@@ -111,6 +111,8 @@ export class Room {
   /** An update held back while players throw its dice. */
   rolling: Rolling | null = null;
   nextDieId = 1;
+  /** The bot turn (round:turn) already announced with a longer first pause. */
+  botTurnSeen = '';
   diceTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -362,7 +364,7 @@ export class RoomManager {
   private readonly watching = new Map<string, string>();
   /** socket id -> times of its recent chat messages */
   private readonly chatTimes = new Map<string, number[]>();
-  private readonly botDelayMs: number;
+  private readonly botDelayMs: number | undefined;
   readonly diceMs: { throw: number; settle: number };
   readonly historySize: number;
   private readonly defaults: RoomSettings;
@@ -380,7 +382,7 @@ export class RoomManager {
     this.historySize = opts.historySize ?? 200;
     this.hostGraceMs = opts.hostGraceMs ?? 20_000;
     this.store = opts.store ?? noStore;
-    this.botDelayMs = opts.botDelayMs ?? 900;
+    this.botDelayMs = opts.botDelayMs;
     this.diceMs = opts.diceMs ?? { throw: 15_000, settle: 2_600 };
   }
 
@@ -601,18 +603,36 @@ export class RoomManager {
     return this.attach(socketId, room, seat, sid);
   }
 
-  /** Leaving the lobby gives up the seat; leaving a running game just disconnects. */
+  /**
+   * Leaving gives up the seat for good. In the lobby the seat goes; in a running game a bot
+   * takes it over and plays out the hand, so the game carries on without them.
+   */
   leave(socketId: string): void {
     const { room, seat } = this.where(socketId);
     // Leaving on purpose: don't pull this browser back into the seat next time.
     delete seat.sid;
     this.detach(socketId);
-    if (room.state) return;
     for (const id of seat.sockets) {
       this.sockets.delete(id);
-      this.transport.closed(id, 'kicked');
+      this.transport.closed(id, 'left');
     }
-    this.removeSeat(room, seat);
+    seat.sockets.clear();
+    if (!room.state || room.state.phase === 'ended') {
+      this.removeSeat(room, seat);
+      return;
+    }
+    seat.bot = true;
+    seat.token = randomBytes(24).toString('hex'); // the old session can't take it back
+    if (room.seats.every((s) => s.bot)) {
+      this.remove(room); // nobody left to play for
+      return;
+    }
+    if (room.hostId === seat.playerId) {
+      const people = room.seats.filter((s) => !s.bot);
+      room.hostId = (people.find((s) => s.sockets.size > 0) ?? people[0])!.playerId;
+    }
+    room.broadcastInfo();
+    this.scheduleBots(room);
   }
 
   private removeSeat(room: Room, seat: Seat): void {
@@ -785,8 +805,27 @@ export class RoomManager {
     room.botTimer = setTimeout(() => {
       room.botTimer = null;
       if (this.rooms.get(room.code) === room) this.runBots(room);
-    }, this.botDelayMs);
+    }, this.botPause(room));
     room.botTimer.unref?.();
+  }
+
+  /**
+   * How long a bot waits before its next move: long enough for the table to read what just
+   * happened, a bit longer at the start of a bot's turn, and never exactly the same.
+   */
+  private botPause(room: Room): number {
+    if (this.botDelayMs !== undefined) return this.botDelayMs;
+    const s = room.state!;
+    const jitter = Math.round((Math.random() - 0.5) * 600);
+    if (room.rolling) return 1200 + jitter;
+    if (s.pending) return 1500 + jitter;
+    if (s.phase === 'negotiation') return 2000 + jitter;
+    const turn = `${s.round}:${s.turnIndex}`;
+    if (s.activePlayer && room.seat(s.activePlayer)?.bot && room.botTurnSeen !== turn) {
+      room.botTurnSeen = turn;
+      return 3200 + jitter;
+    }
+    return 2500 + jitter;
   }
 
   private runBots(room: Room): void {
@@ -849,21 +888,18 @@ export class RoomManager {
     const now = Date.now();
     const times = (this.chatTimes.get(socketId) ?? []).filter((t) => now - t < CHAT_WINDOW_MS);
     if (times.length >= CHAT_BURST) throw new RoomError('Slow down a little');
-    const { text, reaction } = (typeof p === 'object' && p !== null ? p : {}) as {
-      text?: unknown;
-      reaction?: unknown;
-    };
-    const msg: ChatMessage = { id: room.nextChatId++, at: now, from, name };
-    if (typeof reaction === 'string' && (REACTIONS as readonly string[]).includes(reaction)) {
-      msg.reaction = reaction;
-    } else if (typeof text === 'string') {
+    const { text } = (typeof p === 'object' && p !== null ? p : {}) as { text?: unknown };
+    const clean =
       // eslint-disable-next-line no-control-regex
-      const clean = text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
-      if (!clean) throw new RoomError('Write something first');
-      msg.text = clean.slice(0, 200);
-    } else {
-      throw new RoomError('Write something first');
-    }
+      typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : '';
+    if (!clean) throw new RoomError('Write something first');
+    const msg: ChatMessage = {
+      id: room.nextChatId++,
+      at: now,
+      from,
+      name,
+      text: clean.slice(0, 200),
+    };
     times.push(now);
     this.chatTimes.set(socketId, times);
     room.chat.push(msg);

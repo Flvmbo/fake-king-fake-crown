@@ -9,6 +9,9 @@ onecrown.store) and changed if it differs.
 - **When a new King is checked for.** The check runs once a card has fully resolved, not after
   each gold change inside it. That is how two nobles can overtake the King "at the same time".
   It also runs after any-time payments (Bad Blood, Indebted) and the start/end-of-round payouts.
+- **Several nobles overtake the King at once.** The richest of them becomes King. Dice only come
+  out when nobles are tied for the most: they roll, the lowest loses 100 (tied lowest rolls
+  roll again), and the check runs again.
 - **Turn cut short by a King change.** If the player taking their turn becomes King, or is
   demoted, the turn ends. Play moves to the next seat, the remaining plays and draws are lost,
   and both swapped players are topped up to 8 cards.
@@ -48,8 +51,8 @@ onecrown.store) and changed if it differs.
 - **Anchor:** the King names both players when playing it: the one who chooses, and the one
   who would lose 100 to the King. They may be the same.
 - **Debt Collector:** the target may name anyone, including themselves or the King.
-- **Black Plague:** nobles pair up in seat order. With an odd number, the last noble rolls two
-  dice, and a 1 on either costs only them.
+- **Black Plague:** nobles pair up in seat order. With an odd number, the King rolls with the
+  last noble, and a 1 on either die costs only the noble.
 - **Scapegoat:** votes are collected at once rather than one by one. Ties are settled by a
   roll, lowest loses, and tied lowest rolls roll again.
 - **Sub Rosa (noble):** taking a card is optional. A card taken from the King's hand is
