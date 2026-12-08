@@ -31,7 +31,7 @@ export function Lobby() {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  function setting(key: keyof RoomSettings, value: number | boolean) {
+  function setting(key: keyof RoomSettings, value: number | boolean | string) {
     void run(actions.settings({ [key]: value }));
   }
 
@@ -163,6 +163,29 @@ export function Lobby() {
             ? 'Each roller flicks their die across the table, and everyone watches it land.'
             : 'Dice roll by themselves and the result shows straight away.'}
         </p>
+        <h2 id="bot-skill">Bot skill</h2>
+        <div role="radiogroup" aria-labelledby="bot-skill">
+          {(
+            [
+              ['easy', 'Easy', 'Simple moves. Good for learning the game.'],
+              ['cunning', 'Cunning', 'Thinks every move through, makes deals, holds a grudge.'],
+            ] as const
+          ).map(([value, label, hint]) => (
+            <label key={value} className="toggle">
+              <input
+                type="radio"
+                name="bot-skill"
+                value={value}
+                checked={room.settings.botSkill === value}
+                disabled={!host}
+                onChange={() => setting('botSkill', value)}
+              />
+              <span>
+                {label} <span className="hint">{hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
       </section>
 
       {error && (

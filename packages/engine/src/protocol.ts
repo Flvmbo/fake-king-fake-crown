@@ -12,7 +12,12 @@ export interface RoomSettings {
   turnSeconds: number;
   /** Players throw their own dice (flick, tap or shake); off, dice roll by themselves. */
   rollDice: boolean;
+  /** How well the bots play: easy (simple, for learning the game) or cunning. */
+  botSkill: BotSkill;
 }
+
+export type BotSkill = 'easy' | 'cunning';
+export const BOT_SKILLS: readonly BotSkill[] = ['easy', 'cunning'];
 
 export interface SeatInfo {
   playerId: PlayerId;
